@@ -23,3 +23,5 @@ data/raw/
 .idea/
 Thumbs.db
 .DS_Store
+notes/
+CLAUDE.md
