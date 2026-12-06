@@ -15,3 +15,11 @@ Owner is learning: every change must be understandable and explainable.
 - Never add a dependency without telling me why, its licence, and an alternative.
 - No AGPL/GPL dependencies (e.g. PyMuPDF). Permissive licences only.
 - Never run git commit/push; I commit myself.
+
+## Code style
+- Write like a careful mid-level developer, not a framework author: simple, explicit, boring.
+- Comments explain WHY, never WHAT. No comment that repeats the code.
+- Docstrings: one line, only where the name isn't enough.
+- Plain names (settings, chunk, query). No clever one-liners; spell logic out.
+- No defensive checks for cases already prevented by validation or types.
+- Smallest code that passes the tests. No unused options or abstractions.
