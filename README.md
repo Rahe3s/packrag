@@ -16,3 +16,8 @@ docker compose down -v        # stop it and delete all data
 ```
 
 Copy `.env.example` to `.env`; its `PACKRAG_DATABASE_URL` already points at this database.
+Use `127.0.0.1`, not `localhost`, in database URLs: on Windows `localhost` tries IPv6
+first and adds about 2 seconds to every new connection.
+
+Create or update the tables with `alembic upgrade head`. Tests use a separate
+database, `packrag_test`, which they create themselves, so they never touch your data.
