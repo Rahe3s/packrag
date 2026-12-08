@@ -1,14 +1,14 @@
 from packrag.config.settings import Settings
 from packrag.db.engine import make_engine, make_session_factory
 
-DB_URL = "postgresql+asyncpg://packrag:s3cret@localhost:5433/packrag"
+DB_URL = "postgresql+asyncpg://packrag:s3cret@127.0.0.1:5433/packrag"
 
 
 # Creating an engine does not connect, so these tests need no database.
 def test_engine_uses_url_from_settings() -> None:
     engine = make_engine(Settings(_env_file=None, database_url=DB_URL))
     assert engine.url.drivername == "postgresql+asyncpg"
-    assert engine.url.host == "localhost"
+    assert engine.url.host == "127.0.0.1"
     assert engine.url.port == 5433
     assert engine.url.database == "packrag"
 
