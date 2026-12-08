@@ -8,16 +8,23 @@ version = "0.0.1"
 description = "Domain-agnostic RAG engine with config-driven domain packs"
 license = "Apache-2.0"
 requires-python = ">=3.12"
-dependencies = ["pydantic-settings>=2.6"]
+dependencies = [
+    "pydantic-settings>=2.6",
+    "sqlalchemy[asyncio]>=2.0",
+    "asyncpg>=0.30",
+]
 
 [project.optional-dependencies]
-dev = ["pytest", "ruff", "mypy", "pip-tools", "pre-commit"]
+dev = ["pytest", "pytest-asyncio", "ruff", "mypy", "pip-tools", "pre-commit"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/packrag"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+markers = ["integration: needs a running Postgres (docker compose up -d)"]
 
 [tool.ruff]
 line-length = 88
