@@ -12,6 +12,27 @@ jobs:
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    services:
+      postgres:
+        # Same image as docker-compose.yml, so CI tests what runs locally.
+        image: pgvector/pgvector:0.8.7-pg16
+        env:
+          # Throwaway credentials for a database that lives only during this job.
+          POSTGRES_USER: packrag
+          POSTGRES_PASSWORD: packrag
+          POSTGRES_DB: packrag
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U packrag -d packrag"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      # Tests create packrag_test and run the migrations themselves.
+      PACKRAG_TEST_DATABASE_URL: postgresql+asyncpg://packrag:packrag@127.0.0.1:5432/packrag_test
+      # A database that cannot be reached must fail the build, not skip tests.
+      PACKRAG_TEST_REQUIRE_DB: "1"
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -24,4 +45,5 @@ jobs:
       - run: ruff check .
       - run: ruff format --check .
       - run: mypy
-      - run: pytest -q
+      # -rs prints the reason for every skipped test in the log.
+      - run: pytest -q -rs
