@@ -1,9 +1,5 @@
-import os
-import subprocess
-import sys
 import uuid
 from datetime import UTC, datetime
-from pathlib import Path
 
 import pytest
 from sqlalchemy import text
@@ -12,19 +8,11 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
 from packrag.db.engine import make_session_factory
 from packrag.db.models import Chunk, Document, Section
+from tests.integration.helpers import run_alembic
 
 pytestmark = pytest.mark.integration
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
 SAMPLE_TEXT = "Testing glucose levels"
-
-
-def run_alembic(database_url: str, *args: str) -> None:
-    """Run the real `alembic` command, as you would by hand, against database_url."""
-    env = {**os.environ, "PACKRAG_DATABASE_URL": database_url}
-    subprocess.run(
-        [sys.executable, "-m", "alembic", *args], cwd=REPO_ROOT, env=env, check=True
-    )
 
 
 async def public_table_names(engine: AsyncEngine) -> set[str]:
@@ -80,14 +68,6 @@ async def add_document_with_chunk(session: AsyncSession, start: int, end: int) -
         session.add(row)
         await session.flush()
     return chunk
-
-
-# Session scope: every alembic run is a new Python process, about 4 s on Windows,
-# so upgrade once for the whole test run. Each test below leaves the DB at head.
-@pytest.fixture(scope="session")
-def migrated(test_database_url: str) -> str:
-    run_alembic(test_database_url, "upgrade", "head")
-    return test_database_url
 
 
 async def test_downgrade_then_upgrade_round_trip(
