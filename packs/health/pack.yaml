@@ -1,0 +1,8 @@
+# Content: MedlinePlus lab-test pages, U.S. National Library of Medicine (public domain).
+# Attribution shown to users: "Courtesy of MedlinePlus from the National Library of Medicine."
+name: health
+version: "0.1.0"
+description: Plain-language explanations of common medical lab tests, from MedlinePlus
+sources:
+  loader: html
+  list_file: sources.txt
