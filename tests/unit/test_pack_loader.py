@@ -1,0 +1,95 @@
+from pathlib import Path
+
+import pytest
+
+from packrag.pack.loader import PackError, load_pack
+
+FIXTURE_PACK = Path(__file__).parent.parent / "fixtures" / "packs" / "minimal"
+
+VALID_YAML = """\
+name: demo
+version: "0.1.0"
+description: A test pack
+sources:
+  loader: html
+  list_file: sources.txt
+"""
+
+
+def write_pack(
+    tmp_path: Path, yaml_text: str, folder: str = "demo", with_sources: bool = True
+) -> Path:
+    pack_dir = tmp_path / folder
+    pack_dir.mkdir()
+    (pack_dir / "pack.yaml").write_text(yaml_text, encoding="utf-8")
+    if with_sources:
+        (pack_dir / "sources.txt").write_text(
+            "https://example.org/\n", encoding="utf-8"
+        )
+    return pack_dir
+
+
+def test_fixture_pack_loads() -> None:
+    pack = load_pack(FIXTURE_PACK)
+    assert pack.name == "minimal"
+    assert pack.version == "0.1.0"
+    assert pack.sources.loader == "html"
+    assert pack.sources.list_file.is_absolute()
+    assert pack.sources.list_file == (FIXTURE_PACK / "sources.txt").resolve()
+
+
+def test_missing_pack_yaml(tmp_path: Path) -> None:
+    with pytest.raises(PackError, match="pack.yaml"):
+        load_pack(tmp_path)
+
+
+def test_invalid_yaml(tmp_path: Path) -> None:
+    pack_dir = write_pack(tmp_path, "name: [not closed\n")
+    with pytest.raises(PackError):
+        load_pack(pack_dir)
+
+
+def test_missing_required_key(tmp_path: Path) -> None:
+    pack_dir = write_pack(
+        tmp_path, VALID_YAML.replace("description: A test pack\n", "")
+    )
+    with pytest.raises(PackError, match="description"):
+        load_pack(pack_dir)
+
+
+def test_unknown_key_rejected(tmp_path: Path) -> None:
+    pack_dir = write_pack(tmp_path, VALID_YAML + "chunkng:\n  max_words: 200\n")
+    with pytest.raises(PackError, match="chunkng"):
+        load_pack(pack_dir)
+
+
+def test_unknown_loader_rejected(tmp_path: Path) -> None:
+    pack_dir = write_pack(tmp_path, VALID_YAML.replace("loader: html", "loader: pdf"))
+    with pytest.raises(PackError, match="loader"):
+        load_pack(pack_dir)
+
+
+def test_missing_sources_file(tmp_path: Path) -> None:
+    pack_dir = write_pack(tmp_path, VALID_YAML, with_sources=False)
+    with pytest.raises(PackError, match="sources.txt"):
+        load_pack(pack_dir)
+
+
+def test_name_must_match_folder(tmp_path: Path) -> None:
+    pack_dir = write_pack(tmp_path, VALID_YAML, folder="other")
+    with pytest.raises(PackError, match="folder name"):
+        load_pack(pack_dir)
+
+
+def test_name_with_spaces_or_capitals_rejected(tmp_path: Path) -> None:
+    yaml_text = VALID_YAML.replace("name: demo", "name: Health Pack")
+    pack_dir = write_pack(tmp_path, yaml_text, folder="Health Pack")
+    with pytest.raises(PackError, match="name"):
+        load_pack(pack_dir)
+
+
+def test_error_message_names_the_file(tmp_path: Path) -> None:
+    pack_dir = write_pack(tmp_path, VALID_YAML.replace("version", "versoin"))
+    with pytest.raises(PackError) as error:
+        load_pack(pack_dir)
+    assert str(pack_dir / "pack.yaml") in str(error.value)
