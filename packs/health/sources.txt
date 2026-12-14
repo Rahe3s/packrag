@@ -1,0 +1,11 @@
+# MedlinePlus lab-test pages, one URL per line. Blank lines and "#" lines are ignored.
+# Only medlineplus.gov/lab-tests/ pages: they are written by NLM and public domain.
+
+# Blood counts and metabolic panels
+https://medlineplus.gov/lab-tests/complete-blood-count-cbc/
+https://medlineplus.gov/lab-tests/basic-metabolic-panel-bmp/
+
+# Diabetes, heart and thyroid
+https://medlineplus.gov/lab-tests/hemoglobin-a1c-hba1c-test/
+https://medlineplus.gov/lab-tests/cholesterol-levels/
+https://medlineplus.gov/lab-tests/tsh-thyroid-stimulating-hormone-test/
