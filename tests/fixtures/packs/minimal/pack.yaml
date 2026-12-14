@@ -1,0 +1,7 @@
+# The smallest valid pack, used by tests/unit/test_pack_loader.py.
+name: minimal
+version: "0.1.0"
+description: Smallest valid pack, for tests
+sources:
+  loader: html
+  list_file: sources.txt

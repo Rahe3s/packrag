@@ -89,13 +89,17 @@ python-discovery==1.9.10
 python-dotenv==1.2.4
     # via pydantic-settings
 pyyaml==6.0.4
-    # via pre-commit
+    # via
+    #   packrag (pyproject.toml)
+    #   pre-commit
 ruff==0.17.6
     # via packrag (pyproject.toml)
 sqlalchemy[asyncio]==2.1.10
     # via
     #   alembic
     #   packrag (pyproject.toml)
+types-pyyaml==6.0.12.20261206
+    # via packrag (pyproject.toml)
 typing-extensions==4.16.0
     # via
     #   alembic
