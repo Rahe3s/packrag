@@ -17,6 +17,8 @@ build/
 .env.*
 !.env.example
 data/raw/
+# Downloaded source pages: each user creates their own with `packrag fetch`.
+packs/*/snapshot/
 
 # Editors / OS
 .vscode/
