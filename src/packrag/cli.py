@@ -1,0 +1,44 @@
+"""The `packrag` command line: one subcommand per task, added step by step."""
+
+import argparse
+import sys
+from pathlib import Path
+
+from packrag.pack.loader import PackError, load_pack
+
+
+def list_packs(packs_dir: Path) -> None:
+    """Print one line per pack; loading each one also checks that it is valid."""
+    if not packs_dir.is_dir():
+        raise PackError(f"packs folder not found: {packs_dir.resolve()}")
+
+    folders = sorted(packs_dir.iterdir())
+    for folder in folders:
+        if not folder.is_dir():
+            continue
+        pack = load_pack(folder)
+        print(f"{pack.name}  {pack.version}  {pack.description}")
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(prog="packrag")
+    # A flag, not a setting: Settings needs a database URL, and listing packs must not.
+    parser.add_argument("--packs-dir", type=Path, default=Path("packs"))
+
+    commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("list-packs", help="list every pack and check that it loads")
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    """Run one command and return the exit code: 0 on success, 1 on a reported error."""
+    # argparse itself exits with code 2 on wrong usage, and 0 after --help.
+    args = build_parser().parse_args(argv)
+    try:
+        if args.command == "list-packs":
+            list_packs(args.packs_dir)
+    except PackError as error:
+        # A clear one-line message for a config mistake, not a Python traceback.
+        print(f"error: {error}", file=sys.stderr)
+        return 1
+    return 0
