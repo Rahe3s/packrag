@@ -4,6 +4,7 @@ import argparse
 import sys
 from pathlib import Path
 
+from packrag.ingest.fetch import FetchError, fetch_pack, make_client
 from packrag.pack.loader import PackError, load_pack
 
 
@@ -27,6 +28,10 @@ def build_parser() -> argparse.ArgumentParser:
 
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("list-packs", help="list every pack and check that it loads")
+    fetch = commands.add_parser(
+        "fetch", help="download a pack's sources to its snapshot"
+    )
+    fetch.add_argument("--pack", required=True)
     return parser
 
 
@@ -37,7 +42,10 @@ def main(argv: list[str] | None = None) -> int:
     try:
         if args.command == "list-packs":
             list_packs(args.packs_dir)
-    except PackError as error:
+        if args.command == "fetch":
+            with make_client() as client:
+                fetch_pack(args.packs_dir / args.pack, client)
+    except (PackError, FetchError) as error:
         # A clear one-line message for a config mistake, not a Python traceback.
         print(f"error: {error}", file=sys.stderr)
         return 1
