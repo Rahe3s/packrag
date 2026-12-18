@@ -38,6 +38,16 @@ def test_fixture_pack_loads() -> None:
     assert pack.sources.list_file == (FIXTURE_PACK / "sources.txt").resolve()
 
 
+def test_parsing_section_is_optional() -> None:
+    assert load_pack(FIXTURE_PACK).parsing.skip_headings == []
+
+
+def test_skip_headings_are_read(tmp_path: Path) -> None:
+    yaml_text = VALID_YAML + "parsing:\n  skip_headings: [References]\n"
+    pack = load_pack(write_pack(tmp_path, yaml_text))
+    assert pack.parsing.skip_headings == ["References"]
+
+
 def test_missing_pack_yaml(tmp_path: Path) -> None:
     with pytest.raises(PackError, match="pack.yaml"):
         load_pack(tmp_path)
