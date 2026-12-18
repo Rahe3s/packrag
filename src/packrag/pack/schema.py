@@ -18,6 +18,13 @@ class Sources(BaseModel):
     list_file: Path
 
 
+class Parsing(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    # Headings whose whole section is left out of the text, e.g. a reference list.
+    skip_headings: list[str] = []
+
+
 class Pack(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -26,3 +33,4 @@ class Pack(BaseModel):
     version: str
     description: str
     sources: Sources
+    parsing: Parsing = Field(default_factory=Parsing)
