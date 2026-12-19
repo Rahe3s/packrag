@@ -3,5 +3,4 @@ name: minimal
 version: "0.1.0"
 description: Smallest valid pack, for tests
 sources:
-  loader: html
   list_file: sources.txt

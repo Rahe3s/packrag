@@ -4,7 +4,6 @@ name: health
 version: "0.1.0"
 description: Plain-language explanations of common medical lab tests, from MedlinePlus
 sources:
-  loader: html
   list_file: sources.txt
 parsing:
   # Long citation lists add noise to search without answering any question.

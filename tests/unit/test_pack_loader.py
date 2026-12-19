@@ -11,9 +11,10 @@ name: demo
 version: "0.1.0"
 description: A test pack
 sources:
-  loader: html
   list_file: sources.txt
 """
+
+FOLDER_YAML = VALID_YAML.replace("list_file: sources.txt", "folder: source")
 
 
 def write_pack(
@@ -33,9 +34,36 @@ def test_fixture_pack_loads() -> None:
     pack = load_pack(FIXTURE_PACK)
     assert pack.name == "minimal"
     assert pack.version == "0.1.0"
-    assert pack.sources.loader == "html"
-    assert pack.sources.list_file.is_absolute()
     assert pack.sources.list_file == (FIXTURE_PACK / "sources.txt").resolve()
+    assert pack.sources.folder is None
+
+
+def test_folder_pack_loads(tmp_path: Path) -> None:
+    pack_dir = write_pack(tmp_path, FOLDER_YAML, with_sources=False)
+    (pack_dir / "source").mkdir()
+    pack = load_pack(pack_dir)
+    assert pack.sources.folder == (pack_dir / "source").resolve()
+    assert pack.sources.list_file is None
+
+
+def test_missing_source_folder(tmp_path: Path) -> None:
+    pack_dir = write_pack(tmp_path, FOLDER_YAML, with_sources=False)
+    with pytest.raises(PackError, match="sources.folder not found"):
+        load_pack(pack_dir)
+
+
+def test_list_file_and_folder_together_rejected(tmp_path: Path) -> None:
+    pack_dir = write_pack(tmp_path, VALID_YAML + "  folder: source\n")
+    (pack_dir / "source").mkdir()
+    with pytest.raises(PackError, match="not both"):
+        load_pack(pack_dir)
+
+
+def test_sources_without_list_file_or_folder_rejected(tmp_path: Path) -> None:
+    yaml_text = VALID_YAML.replace("sources:\n  list_file: sources.txt", "sources: {}")
+    pack_dir = write_pack(tmp_path, yaml_text)
+    with pytest.raises(PackError, match="set sources.list_file or sources.folder"):
+        load_pack(pack_dir)
 
 
 def test_parsing_section_is_optional() -> None:
@@ -70,12 +98,6 @@ def test_missing_required_key(tmp_path: Path) -> None:
 def test_unknown_key_rejected(tmp_path: Path) -> None:
     pack_dir = write_pack(tmp_path, VALID_YAML + "chunkng:\n  max_words: 200\n")
     with pytest.raises(PackError, match="chunkng"):
-        load_pack(pack_dir)
-
-
-def test_unknown_loader_rejected(tmp_path: Path) -> None:
-    pack_dir = write_pack(tmp_path, VALID_YAML.replace("loader: html", "loader: pdf"))
-    with pytest.raises(PackError, match="loader"):
         load_pack(pack_dir)
 
 

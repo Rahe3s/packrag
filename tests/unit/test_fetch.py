@@ -27,7 +27,6 @@ def make_pack(tmp_path: Path, urls: list[str]) -> Path:
         "version: '0.1.0'\n"
         "description: Test pack\n"
         "sources:\n"
-        "  loader: html\n"
         "  list_file: sources.txt\n",
         encoding="utf-8",
     )
@@ -134,3 +133,20 @@ def test_fetch_command_reports_unknown_pack(
 ) -> None:
     assert main(["--packs-dir", str(tmp_path), "fetch", "--pack", "nope"]) == 1
     assert capsys.readouterr().err.startswith("error: ")
+
+
+def test_folder_pack_has_nothing_to_fetch(tmp_path: Path) -> None:
+    pack_dir = make_pack(tmp_path, [])
+    yaml_file = pack_dir / "pack.yaml"
+    yaml_file.write_text(
+        yaml_file.read_text(encoding="utf-8").replace(
+            "list_file: sources.txt", "folder: source"
+        ),
+        encoding="utf-8",
+    )
+    (pack_dir / "source").mkdir()
+    site = FakeSite({})
+
+    with pytest.raises(FetchError, match="nothing to fetch"):
+        fetch_pack(pack_dir, site.client(), sleep=no_sleep)
+    assert site.requested == []
