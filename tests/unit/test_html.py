@@ -3,7 +3,8 @@ from pathlib import Path
 
 import pytest
 
-from packrag.ingest.html import ParsedDocument, parse_html
+from packrag.ingest.document import ParsedDocument
+from packrag.ingest.html import parse_html
 
 SAMPLE = Path(__file__).resolve().parents[1] / "fixtures" / "html" / "sample.html"
 
