@@ -9,7 +9,7 @@ from sqlalchemy import delete
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from packrag.db.models import Document, Section
-from packrag.ingest.html import NORMALISER_VERSION, ParsedDocument
+from packrag.ingest.document import NORMALISER_VERSION, ParsedDocument
 
 # Never change this: every document id is derived from it, so a new value would
 # give every stored document a new id.

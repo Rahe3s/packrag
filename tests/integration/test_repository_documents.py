@@ -10,7 +10,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from packrag.db.models import Chunk, Document, Section
 from packrag.db.repository import document_id, save_document, section_id
-from packrag.ingest.html import ParsedDocument, parse_html
+from packrag.ingest.document import ParsedDocument
+from packrag.ingest.html import parse_html
 from packrag.ingest.pipeline import ingest_pack
 from packrag.pack.loader import PackError
 

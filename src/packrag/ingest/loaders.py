@@ -3,7 +3,9 @@
 from collections.abc import Callable
 from pathlib import Path
 
-from packrag.ingest.html import ParsedDocument, parse_html
+from packrag.ingest.document import ParsedDocument
+from packrag.ingest.docx import parse_docx
+from packrag.ingest.html import parse_html
 from packrag.pack.loader import PackError
 
 # Every loader gets the file's bytes and the pack's skip_headings.
@@ -12,6 +14,7 @@ Loader = Callable[[bytes, list[str]], ParsedDocument]
 LOADERS: dict[str, Loader] = {
     ".html": parse_html,
     ".htm": parse_html,
+    ".docx": parse_docx,
 }
 
 

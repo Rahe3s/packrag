@@ -30,6 +30,8 @@ idna==3.22
     # via
     #   anyio
     #   httpx
+lxml==6.2.1
+    # via python-docx
 mako==1.4.3
     # via alembic
 markupsafe==3.0.4
@@ -41,6 +43,8 @@ pydantic==2.14.4
 pydantic-core==2.50.5
     # via pydantic
 pydantic-settings==2.16.4
+    # via packrag (pyproject.toml)
+python-docx==1.2.0
     # via packrag (pyproject.toml)
 python-dotenv==1.2.4
     # via pydantic-settings
@@ -60,6 +64,7 @@ typing-extensions==4.16.0
     #   pydantic
     #   pydantic-core
     #   pydantic-settings
+    #   python-docx
     #   sqlalchemy
     #   typing-inspection
 typing-inspection==0.4.5
