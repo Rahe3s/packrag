@@ -11,7 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from packrag.db.models import Chunk, Document, Section
 from packrag.db.repository import document_id, save_document, section_id
 from packrag.ingest.html import ParsedDocument, parse_html
-from packrag.ingest.pipeline import ingest_snapshot
+from packrag.ingest.pipeline import ingest_pack
 from packrag.pack.loader import PackError
 
 pytestmark = pytest.mark.integration
@@ -120,7 +120,7 @@ def make_snapshot_pack(tmp_path: Path) -> Path:
     (pack_dir / "snapshot").mkdir(parents=True)
     (pack_dir / "pack.yaml").write_text(
         "name: demo\nversion: '0.1.0'\ndescription: Test pack\n"
-        "sources:\n  loader: html\n  list_file: sources.txt\n"
+        "sources:\n  list_file: sources.txt\n"
         "parsing:\n  skip_headings: [References]\n",
         encoding="utf-8",
     )
@@ -145,11 +145,11 @@ async def test_ingesting_twice_keeps_the_same_rows_and_ids(
 ) -> None:
     pack_dir = make_snapshot_pack(tmp_path)
 
-    await ingest_snapshot(session, pack_dir)
+    await ingest_pack(session, pack_dir)
     first_ids = [
         section.id for section in await section_rows(session, document_id("demo", URL))
     ]
-    await ingest_snapshot(session, pack_dir)
+    await ingest_pack(session, pack_dir)
     second_ids = [
         section.id for section in await section_rows(session, document_id("demo", URL))
     ]
@@ -167,4 +167,42 @@ async def test_missing_snapshot_says_to_fetch_first(
     pack_dir = make_snapshot_pack(tmp_path)
     shutil.rmtree(pack_dir / "snapshot")
     with pytest.raises(PackError, match="packrag fetch --pack demo"):
-        await ingest_snapshot(session, pack_dir)
+        await ingest_pack(session, pack_dir)
+
+
+async def test_folder_pack_is_ingested_by_its_file_path(
+    session: AsyncSession, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    pack_dir = tmp_path / "demo"
+    (pack_dir / "source" / "guides").mkdir(parents=True)
+    (pack_dir / "pack.yaml").write_text(
+        "name: demo\nversion: '0.1.0'\ndescription: Test pack\n"
+        "sources:\n  folder: source\n",
+        encoding="utf-8",
+    )
+    shutil.copy(SAMPLE_HTML, pack_dir / "source" / "guides" / "sample.html")
+    uri = "source/guides/sample.html"
+
+    await ingest_pack(session, pack_dir)
+    await ingest_pack(session, pack_dir)
+
+    document = await session.get(Document, document_id("demo", uri))
+    assert document is not None
+    assert document.source_uri == uri
+    assert document.title == "Sample Test"
+    assert capsys.readouterr().out == f"added  {uri}\nunchanged  {uri}\n"
+
+
+async def test_unsupported_file_in_folder_stops_ingest(
+    session: AsyncSession, tmp_path: Path
+) -> None:
+    pack_dir = tmp_path / "demo"
+    (pack_dir / "source").mkdir(parents=True)
+    (pack_dir / "pack.yaml").write_text(
+        "name: demo\nversion: '0.1.0'\ndescription: Test pack\n"
+        "sources:\n  folder: source\n",
+        encoding="utf-8",
+    )
+    (pack_dir / "source" / "notes.txt").write_text("hello", encoding="utf-8")
+    with pytest.raises(PackError, match="notes.txt"):
+        await ingest_pack(session, pack_dir)

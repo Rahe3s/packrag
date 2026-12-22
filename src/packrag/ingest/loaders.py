@@ -1,0 +1,26 @@
+"""Choose the parser for a file from its extension, so one pack can mix formats."""
+
+from collections.abc import Callable
+from pathlib import Path
+
+from packrag.ingest.html import ParsedDocument, parse_html
+from packrag.pack.loader import PackError
+
+# Every loader gets the file's bytes and the pack's skip_headings.
+Loader = Callable[[bytes, list[str]], ParsedDocument]
+
+LOADERS: dict[str, Loader] = {
+    ".html": parse_html,
+    ".htm": parse_html,
+}
+
+
+def loader_for(path: Path) -> Loader:
+    # lower(): files saved on Windows are often named like "Leave Policy.DOCX".
+    extension = path.suffix.lower()
+    if extension not in LOADERS:
+        supported = ", ".join(sorted(LOADERS))
+        raise PackError(
+            f"{path}: unsupported file type {extension!r}, expected one of: {supported}"
+        )
+    return LOADERS[extension]

@@ -4,18 +4,20 @@ Each later step adds its own section here, together with the code that reads it.
 """
 
 from pathlib import Path
-from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
 
 class Sources(BaseModel):
-    # forbid: a typo such as "loadr" must be an error, not silently ignored.
+    # forbid: a typo such as "foldr" must be an error, not silently ignored.
     model_config = ConfigDict(extra="forbid")
 
-    loader: Literal["html"]
-    # Relative to the pack folder in pack.yaml; load_pack makes it absolute.
-    list_file: Path
+    # Exactly one is set. Both are relative to the pack folder in pack.yaml;
+    # load_pack checks this and makes the path absolute.
+    # list_file: web pages, downloaded into snapshot/ by `packrag fetch`.
+    list_file: Path | None = None
+    # folder: files kept in the pack itself, such as a company handbook.
+    folder: Path | None = None
 
 
 class Parsing(BaseModel):

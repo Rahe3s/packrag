@@ -76,6 +76,11 @@ def fetch_pack(
 ) -> None:
     """Download every source page that is not in the snapshot yet."""
     pack = load_pack(pack_dir)
+    if pack.sources.list_file is None:
+        raise FetchError(
+            f"pack {pack.name} has no sources.list_file: "
+            "its documents are local files, nothing to fetch"
+        )
     snapshot_dir = pack_dir / "snapshot"
     snapshot_dir.mkdir(exist_ok=True)
     manifest_file = snapshot_dir / "manifest.json"
