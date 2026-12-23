@@ -24,6 +24,8 @@ certifi==2026.11.20
     #   httpx
 cfgv==3.5.0
     # via pre-commit
+charset-normalizer==3.5.3
+    # via reportlab
 click==8.5.1
     # via pip-tools
 colorama==0.4.6
@@ -78,6 +80,8 @@ pathspec==1.1.1
     # via mypy
 pgvector==0.5.1
     # via packrag (pyproject.toml)
+pillow==13.0.0
+    # via reportlab
 pip-tools==7.7.0
     # via packrag (pyproject.toml)
 platformdirs==4.14.9
@@ -94,6 +98,8 @@ pydantic-settings==2.16.4
     # via packrag (pyproject.toml)
 pygments==2.21.0
     # via pytest
+pypdf==7.4.2
+    # via packrag (pyproject.toml)
 pyproject-hooks==1.3.3
     # via
     #   build
@@ -114,6 +120,8 @@ pyyaml==6.0.4
     # via
     #   packrag (pyproject.toml)
     #   pre-commit
+reportlab==5.2.0
+    # via packrag (pyproject.toml)
 ruff==0.17.6
     # via packrag (pyproject.toml)
 soupsieve==4.1.5
@@ -123,6 +131,8 @@ sqlalchemy[asyncio]==2.1.10
     #   alembic
     #   packrag (pyproject.toml)
 types-pyyaml==6.0.12.20261206
+    # via packrag (pyproject.toml)
+types-reportlab==5.1.3.20261221
     # via packrag (pyproject.toml)
 typing-extensions==4.16.0
     # via
