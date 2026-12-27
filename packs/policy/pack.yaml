@@ -1,0 +1,6 @@
+# Content: a synthetic staff handbook of ExampleCo, a fictional company (see README.md).
+name: policy
+version: "0.1.0"
+description: Staff handbook of a fictional company (synthetic test data)
+sources:
+  folder: source
