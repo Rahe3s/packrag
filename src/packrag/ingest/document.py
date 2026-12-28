@@ -5,7 +5,7 @@ from dataclasses import dataclass
 
 # Bump when the rules of any loader change: offsets stored by an older version
 # no longer match.
-NORMALISER_VERSION = 1
+NORMALISER_VERSION = 2
 
 
 @dataclass(frozen=True)
@@ -24,9 +24,18 @@ class ParsedDocument:
 
 
 def clean(raw: str) -> str:
-    """NFC-normalise and collapse every run of whitespace to one space."""
+    """NFC-normalise, drop invisible characters, collapse whitespace to one space."""
     text = unicodedata.normalize("NFC", raw)
-    return " ".join(text.split())
+    visible = ""
+    for character in text:
+        # Control (Cc) and format (Cf) characters, such as soft hyphens and
+        # zero-width spaces, are invisible but would split words for search.
+        # Whitespace is kept here; the split below collapses it.
+        is_invisible = unicodedata.category(character) in ("Cc", "Cf")
+        if is_invisible and not character.isspace():
+            continue
+        visible += character
+    return " ".join(visible.split())
 
 
 def build_document(
