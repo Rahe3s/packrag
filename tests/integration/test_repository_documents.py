@@ -57,7 +57,7 @@ async def test_new_document_is_added_with_its_sections(session: AsyncSession) ->
     document = await session.get(Document, doc_id)
     assert document is not None
     assert document.text == parsed.text
-    assert document.meta == {"normaliser_version": 1}
+    assert document.meta == {"normaliser_version": 2}
 
     sections = await section_rows(session, doc_id)
     assert [section.heading for section in sections] == ["Title", "Part"]
