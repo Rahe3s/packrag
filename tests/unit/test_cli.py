@@ -31,7 +31,7 @@ def test_missing_packs_dir_reported(
     assert "packs folder not found" in capsys.readouterr().err
 
 
-@pytest.mark.parametrize("argv", [[], ["unknown"]])
+@pytest.mark.parametrize("argv", [[], ["unknown"], ["ingest"]])
 def test_wrong_usage_exits_with_code_2(argv: list[str]) -> None:
     with pytest.raises(SystemExit) as exit_info:
         main(argv)
