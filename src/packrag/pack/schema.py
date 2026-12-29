@@ -5,7 +5,7 @@ Each later step adds its own section here, together with the code that reads it.
 
 from pathlib import Path
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
 class Sources(BaseModel):
@@ -27,6 +27,23 @@ class Parsing(BaseModel):
     skip_headings: list[str] = []
 
 
+class Chunking(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    # Words stand in for tokens: 200 words stays well under the 512 tokens
+    # the embedding model reads; anything after that would be cut off.
+    max_words: int = Field(default=200, gt=0)
+    # Words repeated from the end of the previous chunk, so a sentence near a
+    # chunk border can still be found together with its context.
+    overlap_words: int = Field(default=40, ge=0)
+
+    @model_validator(mode="after")
+    def check_overlap(self) -> "Chunking":
+        if self.overlap_words >= self.max_words:
+            raise ValueError("overlap_words must be smaller than max_words")
+        return self
+
+
 class Pack(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -36,3 +53,4 @@ class Pack(BaseModel):
     description: str
     sources: Sources
     parsing: Parsing = Field(default_factory=Parsing)
+    chunking: Chunking = Field(default_factory=Chunking)

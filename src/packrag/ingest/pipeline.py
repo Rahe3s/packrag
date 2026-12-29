@@ -8,6 +8,7 @@ from pathlib import Path
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from packrag.db.repository import save_document
+from packrag.ingest.chunking import chunk_document
 from packrag.ingest.loaders import loader_for
 from packrag.pack.loader import PackError, load_pack
 
@@ -62,10 +63,27 @@ async def ingest_pack(session: AsyncSession, pack_dir: Path) -> None:
 
     for source in files:
         loader = loader_for(source.path)
-        parsed = loader(source.path.read_bytes(), pack.parsing.skip_headings)
+        try:
+            parsed = loader(source.path.read_bytes(), pack.parsing.skip_headings)
+        except ValueError as error:
+            # A file the loader cannot read, such as a scanned PDF: the message
+            # must say which file it was.
+            raise PackError(f"{source.uri}: {error}") from error
+        chunks = chunk_document(
+            parsed.text,
+            parsed.sections,
+            pack.chunking.max_words,
+            pack.chunking.overlap_words,
+        )
         result = await save_document(
-            session, pack.name, source.uri, source.fetched_at, parsed
+            session,
+            pack.name,
+            source.uri,
+            source.fetched_at,
+            parsed,
+            chunks,
+            pack.chunking,
         )
         # One commit per file: if a later file fails, the earlier ones stay saved.
         await session.commit()
-        print(f"{result}  {source.uri}")
+        print(f"{result}  {len(chunks)} chunks  {source.uri}")

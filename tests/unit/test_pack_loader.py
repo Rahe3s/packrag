@@ -76,6 +76,33 @@ def test_skip_headings_are_read(tmp_path: Path) -> None:
     assert pack.parsing.skip_headings == ["References"]
 
 
+def test_chunking_section_is_optional() -> None:
+    chunking = load_pack(FIXTURE_PACK).chunking
+    assert (chunking.max_words, chunking.overlap_words) == (200, 40)
+
+
+def test_chunking_values_are_read(tmp_path: Path) -> None:
+    yaml_text = VALID_YAML + "chunking:\n  max_words: 100\n  overlap_words: 0\n"
+    chunking = load_pack(write_pack(tmp_path, yaml_text)).chunking
+    assert (chunking.max_words, chunking.overlap_words) == (100, 0)
+
+
+@pytest.mark.parametrize(
+    ("chunking_yaml", "message"),
+    [
+        ("max_words: 0", "max_words"),
+        ("overlap_words: -1", "overlap_words"),
+        ("max_words: 50\n  overlap_words: 50", "smaller than max_words"),
+    ],
+)
+def test_invalid_chunking_rejected(
+    tmp_path: Path, chunking_yaml: str, message: str
+) -> None:
+    yaml_text = VALID_YAML + f"chunking:\n  {chunking_yaml}\n"
+    with pytest.raises(PackError, match=message):
+        load_pack(write_pack(tmp_path, yaml_text))
+
+
 def test_missing_pack_yaml(tmp_path: Path) -> None:
     with pytest.raises(PackError, match="pack.yaml"):
         load_pack(tmp_path)

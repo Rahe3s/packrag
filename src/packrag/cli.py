@@ -1,10 +1,14 @@
 """The `packrag` command line: one subcommand per task, added step by step."""
 
 import argparse
+import asyncio
 import sys
 from pathlib import Path
 
+from packrag.config.settings import get_settings
+from packrag.db.engine import make_engine, make_session_factory
 from packrag.ingest.fetch import FetchError, fetch_pack, make_client
+from packrag.ingest.pipeline import ingest_pack
 from packrag.pack.loader import PackError, load_pack
 
 
@@ -21,6 +25,16 @@ def list_packs(packs_dir: Path) -> None:
         print(f"{pack.name}  {pack.version}  {pack.description}")
 
 
+async def run_ingest(pack_dir: Path) -> None:
+    engine = make_engine(get_settings())
+    try:
+        async with make_session_factory(engine)() as session:
+            await ingest_pack(session, pack_dir)
+    finally:
+        # Close the pooled connections before asyncio.run closes the event loop.
+        await engine.dispose()
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="packrag")
     # A flag, not a setting: Settings needs a database URL, and listing packs must not.
@@ -32,6 +46,10 @@ def build_parser() -> argparse.ArgumentParser:
         "fetch", help="download a pack's sources to its snapshot"
     )
     fetch.add_argument("--pack", required=True)
+    ingest = commands.add_parser(
+        "ingest", help="parse, chunk and store a pack's documents in the database"
+    )
+    ingest.add_argument("--pack", required=True)
     return parser
 
 
@@ -45,6 +63,8 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "fetch":
             with make_client() as client:
                 fetch_pack(args.packs_dir / args.pack, client)
+        if args.command == "ingest":
+            asyncio.run(run_ingest(args.packs_dir / args.pack))
     except (PackError, FetchError) as error:
         # A clear one-line message for a config mistake, not a Python traceback.
         print(f"error: {error}", file=sys.stderr)
