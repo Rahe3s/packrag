@@ -19,6 +19,7 @@ dependencies = [
     "beautifulsoup4>=4.13",
     "python-docx>=1.1",
     "pypdf>=5.0",
+    "fastembed>=0.10",
 ]
 
 [project.scripts]
@@ -45,7 +46,10 @@ packages = ["src/packrag"]
 testpaths = ["tests"]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
-markers = ["integration: needs a running Postgres (docker compose up -d)"]
+markers = [
+    "integration: needs a running Postgres (docker compose up -d)",
+    "slow: loads a real ML model (downloaded once into .cache/models)",
+]
 
 [tool.ruff]
 line-length = 88
