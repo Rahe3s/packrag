@@ -17,6 +17,8 @@ build/
 .env.*
 !.env.example
 data/raw/
+# Downloaded embedding and reranker models (PACKRAG_MODEL_CACHE_DIR).
+.cache/
 # Downloaded source pages: each user creates their own with `packrag fetch`.
 packs/*/snapshot/
 

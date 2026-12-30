@@ -17,6 +17,7 @@ def test_defaults() -> None:
     assert settings.openai_model is None
     assert settings.log_level == "INFO"
     assert settings.environment == "dev"
+    assert settings.model_cache_dir == Path(".cache/models")
 
 
 def test_missing_database_url_fails() -> None:
@@ -85,10 +86,12 @@ def test_loads_from_prefixed_env_vars(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("PACKRAG_DATABASE_URL", DB_URL)
     monkeypatch.setenv("PACKRAG_LOG_LEVEL", "DEBUG")
     monkeypatch.setenv("PACKRAG_ENVIRONMENT", "test")
+    monkeypatch.setenv("PACKRAG_MODEL_CACHE_DIR", "/models")
     settings = Settings(_env_file=None)
     assert settings.database_url.get_secret_value() == DB_URL
     assert settings.log_level == "DEBUG"
     assert settings.environment == "test"
+    assert settings.model_cache_dir == Path("/models")
 
 
 def test_unprefixed_env_var_ignored(monkeypatch: pytest.MonkeyPatch) -> None:

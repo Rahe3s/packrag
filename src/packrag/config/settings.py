@@ -1,6 +1,7 @@
 """Application settings loaded from PACKRAG_* environment variables and .env."""
 
 from functools import lru_cache
+from pathlib import Path
 from typing import Literal
 
 from pydantic import HttpUrl, SecretStr, model_validator
@@ -23,6 +24,9 @@ class Settings(BaseSettings):
     openai_model: str | None = None
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
     environment: Literal["dev", "test", "prod"] = "dev"
+    # Not the library's default (the system temp folder): Windows cleanup can
+    # empty that, and every model would be downloaded again.
+    model_cache_dir: Path = Path(".cache/models")
 
     @model_validator(mode="after")
     def check_openai_pair(self) -> "Settings":
