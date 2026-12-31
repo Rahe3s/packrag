@@ -10,6 +10,7 @@ from packrag.db.models import Chunk, Document
 from packrag.db.repository import document_id
 from packrag.ingest.pipeline import ingest_pack
 from packrag.pack.loader import PackError
+from tests.integration.helpers import FakeEmbedder
 
 pytestmark = pytest.mark.integration
 
@@ -65,7 +66,7 @@ async def test_policy_pack_chunks_match_the_document_text(
     session: AsyncSession,
 ) -> None:
     # The real pack: one DOCX and one PDF, so both loaders are checked end to end.
-    await ingest_pack(session, POLICY_PACK)
+    await ingest_pack(session, POLICY_PACK, FakeEmbedder())
 
     assert await session.scalar(select(func.count()).select_from(Document)) == 2
     assert await count_chunks(session) == 19
@@ -76,21 +77,22 @@ async def test_policy_pack_chunks_match_the_document_text(
 async def test_ingesting_again_keeps_the_same_chunks(
     session: AsyncSession, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    await ingest_pack(session, POLICY_PACK)
+    await ingest_pack(session, POLICY_PACK, FakeEmbedder())
     first_ids = await chunk_ids(session)
     capsys.readouterr()
 
-    await ingest_pack(session, POLICY_PACK)
+    await ingest_pack(session, POLICY_PACK, FakeEmbedder())
     assert await chunk_ids(session) == first_ids
     lines = capsys.readouterr().out.splitlines()
-    assert [line.split()[0] for line in lines] == ["unchanged", "unchanged"]
+    assert [line.split()[0] for line in lines] == ["unchanged", "unchanged", "embedded"]
+    assert lines[-1] == "embedded 0 chunks"
 
 
 async def test_new_chunking_in_pack_yaml_rebuilds_the_chunks(
     session: AsyncSession, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     pack_dir = make_folder_pack(tmp_path)
-    await ingest_pack(session, pack_dir)
+    await ingest_pack(session, pack_dir, FakeEmbedder())
 
     (pack_dir / "pack.yaml").write_text(
         "name: demo\nversion: '0.1.0'\ndescription: Test pack\n"
@@ -98,11 +100,12 @@ async def test_new_chunking_in_pack_yaml_rebuilds_the_chunks(
         "chunking:\n  max_words: 8\n  overlap_words: 3\n",
         encoding="utf-8",
     )
-    await ingest_pack(session, pack_dir)
+    await ingest_pack(session, pack_dir, FakeEmbedder())
 
     lines = capsys.readouterr().out.splitlines()
     assert lines[0] == "added  5 chunks  source/a.html"
-    assert lines[1].startswith("updated  ")
+    assert lines[1] == "embedded 5 chunks"
+    assert lines[2].startswith("updated  ")
     assert await count_chunks(session) > 5
     assert await session.scalar(CHUNK_TEXT_MISMATCHES) == 0
     assert await session.scalar(CHUNKS_OUTSIDE_THEIR_SECTION) == 0
@@ -118,6 +121,6 @@ async def test_unreadable_file_is_named_and_earlier_files_stay_saved(
     writer.write(pack_dir / "source" / "b.pdf")
 
     with pytest.raises(PackError, match="source/b.pdf: PDF has no text layer"):
-        await ingest_pack(session, pack_dir)
+        await ingest_pack(session, pack_dir, FakeEmbedder())
     saved = await session.get(Document, document_id("demo", "source/a.html"))
     assert saved is not None

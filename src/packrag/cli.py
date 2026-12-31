@@ -7,6 +7,7 @@ from pathlib import Path
 
 from packrag.config.settings import get_settings
 from packrag.db.engine import make_engine, make_session_factory
+from packrag.embed.embedder import Embedder
 from packrag.ingest.fetch import FetchError, fetch_pack, make_client
 from packrag.ingest.pipeline import ingest_pack
 from packrag.pack.loader import PackError, load_pack
@@ -26,10 +27,12 @@ def list_packs(packs_dir: Path) -> None:
 
 
 async def run_ingest(pack_dir: Path) -> None:
-    engine = make_engine(get_settings())
+    settings = get_settings()
+    embedder = Embedder(settings.model_cache_dir)
+    engine = make_engine(settings)
     try:
         async with make_session_factory(engine)() as session:
-            await ingest_pack(session, pack_dir)
+            await ingest_pack(session, pack_dir, embedder)
     finally:
         # Close the pooled connections before asyncio.run closes the event loop.
         await engine.dispose()

@@ -10,6 +10,7 @@ from sqlalchemy import (
     Computed,
     DateTime,
     ForeignKey,
+    Index,
     MetaData,
     SmallInteger,
     Text,
@@ -75,7 +76,19 @@ class Section(Base):
 
 class Chunk(Base):
     __tablename__ = "chunks"
-    __table_args__ = (CheckConstraint(VALID_RANGE, name="valid_range"),)
+    __table_args__ = (
+        CheckConstraint(VALID_RANGE, name="valid_range"),
+        # HNSW graph for nearest-neighbour search. Built for cosine distance, so
+        # it is only used by queries that sort with the same operator, <=>.
+        Index(
+            "ix_chunks_embedding",
+            "embedding",
+            postgresql_using="hnsw",
+            postgresql_ops={"embedding": "vector_cosine_ops"},
+        ),
+        # Inverted index (word -> rows) for full-text search on tsv.
+        Index("ix_chunks_tsv", "tsv", postgresql_using="gin"),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
     document_id: Mapped[uuid.UUID] = mapped_column(
