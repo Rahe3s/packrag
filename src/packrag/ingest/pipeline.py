@@ -7,10 +7,15 @@ from pathlib import Path
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from packrag.db.repository import save_document
+from packrag.db.repository import chunks_without_embedding, save_document
+from packrag.embed.embedder import EMBEDDING_MODEL, Embedder
 from packrag.ingest.chunking import chunk_document
 from packrag.ingest.loaders import loader_for
 from packrag.pack.loader import PackError, load_pack
+
+# Chunks embedded and committed together: small enough that a stopped run loses
+# little work, large enough that the model is not called once per chunk.
+EMBED_BATCH_SIZE = 64
 
 
 @dataclass(frozen=True)
@@ -54,7 +59,28 @@ def folder_files(pack_dir: Path, folder: Path) -> list[SourceFile]:
     return files
 
 
-async def ingest_pack(session: AsyncSession, pack_dir: Path) -> None:
+async def embed_new_chunks(
+    session: AsyncSession, pack_name: str, embedder: Embedder
+) -> int:
+    """Embed every chunk of the pack that has no vector yet; return how many."""
+    # Only chunks without a vector, so unchanged documents are never embedded
+    # again and a run that stopped halfway is finished by the next one.
+    total = 0
+    while True:
+        chunks = await chunks_without_embedding(session, pack_name, EMBED_BATCH_SIZE)
+        if not chunks:
+            return total
+        vectors = embedder.embed_passages([chunk.text for chunk in chunks])
+        for chunk, vector in zip(chunks, vectors, strict=True):
+            chunk.embedding = vector
+            chunk.embedding_model = EMBEDDING_MODEL
+        await session.commit()
+        total += len(chunks)
+
+
+async def ingest_pack(
+    session: AsyncSession, pack_dir: Path, embedder: Embedder
+) -> None:
     pack = load_pack(pack_dir)
     if pack.sources.folder is not None:
         files = folder_files(pack_dir, pack.sources.folder)
@@ -87,3 +113,6 @@ async def ingest_pack(session: AsyncSession, pack_dir: Path) -> None:
         # One commit per file: if a later file fails, the earlier ones stay saved.
         await session.commit()
         print(f"{result}  {len(chunks)} chunks  {source.uri}")
+
+    embedded = await embed_new_chunks(session, pack.name, embedder)
+    print(f"embedded {embedded} chunks")

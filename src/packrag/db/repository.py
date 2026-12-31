@@ -5,7 +5,7 @@ import uuid
 from datetime import datetime
 from typing import Literal
 
-from sqlalchemy import delete
+from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from packrag.db.models import Chunk, Document, Section
@@ -115,3 +115,17 @@ async def save_document(
         )
     await session.flush()
     return result
+
+
+async def chunks_without_embedding(
+    session: AsyncSession, pack: str, limit: int
+) -> list[Chunk]:
+    query = (
+        select(Chunk)
+        .join(Document, Document.id == Chunk.document_id)
+        .where(Document.pack == pack, Chunk.embedding.is_(None))
+        .order_by(Chunk.id)
+        .limit(limit)
+    )
+    result = await session.scalars(query)
+    return list(result)

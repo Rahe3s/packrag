@@ -5,8 +5,12 @@ import asyncio
 import sys
 from pathlib import Path
 
-from packrag.config.settings import get_settings
+from sqlalchemy import make_url
+from sqlalchemy.ext.asyncio import AsyncEngine
+
+from packrag.config.settings import Settings, get_settings
 from packrag.db.engine import make_engine, make_session_factory
+from packrag.embed.embedder import Embedder
 from packrag.ingest.fetch import FetchError, fetch_pack, make_client
 from packrag.ingest.pipeline import ingest_pack
 from packrag.pack.loader import PackError, load_pack
@@ -25,11 +29,32 @@ def list_packs(packs_dir: Path) -> None:
         print(f"{pack.name}  {pack.version}  {pack.description}")
 
 
-async def run_ingest(pack_dir: Path) -> None:
-    engine = make_engine(get_settings())
+class DatabaseUnreachable(Exception):
+    """Nothing answers at the database address, e.g. its container is stopped."""
+
+
+async def check_database_reachable(engine: AsyncEngine, settings: Settings) -> None:
     try:
+        async with engine.connect():
+            pass
+    except OSError as error:
+        # Host and port only: the full URL contains the password.
+        url = make_url(settings.database_url.get_secret_value())
+        raise DatabaseUnreachable(
+            f"cannot reach the database at {url.host}:{url.port}; "
+            "is it running? Try `docker compose up -d`"
+        ) from error
+
+
+async def run_ingest(pack_dir: Path) -> None:
+    settings = get_settings()
+    engine = make_engine(settings)
+    try:
+        # Before the model loads, so a stopped database is reported at once.
+        await check_database_reachable(engine, settings)
+        embedder = Embedder(settings.model_cache_dir)
         async with make_session_factory(engine)() as session:
-            await ingest_pack(session, pack_dir)
+            await ingest_pack(session, pack_dir, embedder)
     finally:
         # Close the pooled connections before asyncio.run closes the event loop.
         await engine.dispose()
@@ -65,8 +90,8 @@ def main(argv: list[str] | None = None) -> int:
                 fetch_pack(args.packs_dir / args.pack, client)
         if args.command == "ingest":
             asyncio.run(run_ingest(args.packs_dir / args.pack))
-    except (PackError, FetchError) as error:
-        # A clear one-line message for a config mistake, not a Python traceback.
+    except (PackError, FetchError, DatabaseUnreachable) as error:
+        # A clear one-line message for a problem the user can fix, not a traceback.
         print(f"error: {error}", file=sys.stderr)
         return 1
     return 0
